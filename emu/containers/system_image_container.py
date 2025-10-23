@@ -1,16 +1,4 @@
-# Copyright 2019 The Android Open Source Project
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+
 import logging
 import os
 
@@ -67,14 +55,14 @@ class SystemImageContainer(DockerContainer):
             return f"sys-{self.system_image_zip.api()}-{self.system_image_zip.short_tag()}-{self.system_image_zip.short_abi()}"
 
     def docker_tag(self):
+        tag = None
         if self.system_image_zip:
-            return self.system_image_zip.props["ro.build.version.incremental"]
+            tag = self.system_image_zip.props.get("ro.build.version.incremental")
 
-        if super().available():
-            return self.image_labels()["ro.build.version.incremental"]
+        if not tag and super().available():
+            tag = self.image_labels().get("ro.build.version.incremental")
 
-        # Unknown, revert to latest.
-        return "latest"
+        return tag or "latest"
 
     def image_labels(self):
         if self.docker_image():

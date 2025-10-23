@@ -159,15 +159,19 @@ class DockerContainer:
         local = self.docker_image()
 
         # Available locally, get the first tag
-        if local:
+        if local and local.tags:
             return local.tags[0]
 
-        return ""
+        # Not available, create a valid tag.
+        name = f"{self.image_name()}:{self.docker_tag()}"
+        if self.repo:
+            return f"{self.repo}{name}"
+        return name
 
     def latest_name(self):
         if self.repo:
-            return f"{self.repo}{self.image_name()}:{self.docker_tag()}"
-        return (self.image_name(), "latest")
+            return f"{self.repo}{self.image_name()}:latest"
+        return f"{self.image_name()}:latest"
 
     def create_cloud_build_step(self, dest: Path):
         return {
@@ -237,9 +241,11 @@ class DockerContainer:
         raise NotImplementedError()
 
     @abc.abstractmethod
-    def depends_on(self):
+    def depends_on(self) -> str:
         """Name of the system image this container is build on."""
         raise NotImplementedError()
 
     def __str__(self):
         return self.image_name() + ":" + self.docker_tag()
+
+# Forcing a re-write to clear pyc cache.

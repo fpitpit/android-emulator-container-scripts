@@ -96,17 +96,25 @@ generate_keys
 cp ~/.android/adbkey js/docker/certs
 
 # compose the container
-python -m venv .docker-venv
-source .docker-venv/bin/activate
-pip install docker-compose
-docker-compose -f ${DOCKER_YAML} build
+# Determine compose command (prefer Docker Compose v2)
+if docker compose version >/dev/null 2>&1; then
+    COMPOSE_CMD="docker compose"
+elif command -v docker-compose >/dev/null 2>&1; then
+    COMPOSE_CMD="docker-compose"
+else
+    echo "Error: Docker Compose not found. Please install Docker Compose v2 (recommended) or docker-compose."
+    echo "- Docker Compose v2: https://docs.docker.com/compose/install/"
+    exit 1
+fi
+
+$COMPOSE_CMD -f ${DOCKER_YAML} build
 rm js/docker/certs/adbkey
 
 if [ "${START}" = "yes" ]; then
-    docker-compose -f ${DOCKER_YAML} up
+    $COMPOSE_CMD -f ${DOCKER_YAML} up
 else
     echo "Created container, you can launch it as follows:"
-    echo "docker-compose -f ${DOCKER_YAML} up"
+    echo "$COMPOSE_CMD -f ${DOCKER_YAML} up"
 fi
 
 if [ "${INSTALL}" = "yes" ]; then
